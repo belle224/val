@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Private Invitation</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;1,400&family=Inter:wght@300&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --bg: #fffcfc; 
+            --rose: #fce4ec;
+            --gold-dust: #d4af37;
+            --text: #4a4a4a;
+            --accent: #d81b60;
+        }
+        
+        body { 
+            margin: 0; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            height: 100vh; 
+            background: var(--bg); 
+            font-family: 'Inter', sans-serif; 
+            overflow: hidden; 
+            color: var(--text); 
+        }
+
+        /* Interactive Glitter Background */
+        #glitter-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .card { 
+            z-index: 10; 
+            width: 85%; 
+            max-width: 380px; 
+            padding: 60px 20px; 
+            background: rgba(255, 255, 255, 0.8); 
+            backdrop-filter: blur(10px);
+            border-radius: 2px; 
+            text-align: center; 
+            border: 1px solid var(--rose);
+            box-shadow: 0 10px 30px rgba(216, 27, 96, 0.05);
+        }
+
+        /* Shimmering Heart Visual (Code-based) */
+        .visual-frame {
+            width: 100px;
+            height: 100px;
+            margin: 0 auto 50px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .shimmer-heart {
+            position: relative;
+            width: 50px;
+            height: 50px;
+            background-color: var(--rose);
+            transform: rotate(-45deg);
+            box-shadow: 0 0 20px rgba(252, 228, 236, 0.8);
+            animation: pulse 2s infinite ease-in-out;
+        }
+
+        .shimmer-heart::before, .shimmer-heart::after {
+            content: "";
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background-color: var(--rose);
+            border-radius: 50%;
+        }
+        .shimmer-heart::before { top: -25px; left: 0; }
+        .shimmer-heart::after { top: 0; left: 25px; }
+
+        @keyframes pulse {
+            0%, 100% { transform: rotate(-45deg) scale(1); filter: brightness(1); }
+            50% { transform: rotate(-45deg) scale(1.1); filter: brightness(1.1); box-shadow: 0 0 30px var(--rose); }
+        }
+
+        h1 { 
+            font-family: 'Playfair Display', serif; 
+            font-size: 1.6rem; 
+            font-style: italic; 
+            font-weight: 400; 
+            margin-bottom: 60px; 
+            letter-spacing: 0.5px;
+            color: var(--text);
+        }
+
+        .btn-wrap { 
+            display: flex; 
+            justify-content: center; 
+            gap: 50px;
+            align-items: center; 
+            min-height: 50px;
+        }
+        
+        button { all: unset; cursor: pointer; font-family: 'Playfair Display', serif; font-size: 1rem; letter-spacing: 2px; text-transform: uppercase; transition: 0.3s; }
+        
+        #yesBtn { 
+            color: var(--accent); 
+            border-bottom: 1px solid var(--accent); 
+            padding-bottom: 3px;
+        }
+
+        #noBtn { 
+            color: #ccc; 
+            font-size: 0.8rem;
+            border: 1px solid #eee;
+            padding: 8px 18px;
+            background: #fff;
+            transition: none; /* Instant jump */
+        }
+        
+        #success { display: none; animation: fadeIn 1s ease forwards; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .reserved-text { 
+            font-size: 0.75rem; 
+            text-transform: uppercase; 
+            letter-spacing: 3px; 
+            color: var(--accent); 
+            display: block; 
+            margin-top: 25px; 
+            font-weight: 300;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="glitter-canvas"></canvas>
+
+    <div class="card">
+        <div id="ask">
+            <div class="visual-frame">
+                <div class="shimmer-heart"></div>
+            </div>
+            <h1>will you be my valentine?</h1>
+            <div class="btn-wrap">
+                <button id="yesBtn" onclick="celebrate()">Yes</button>
+                <button id="noBtn" onmouseover="move()">No</button>
+            </div>
+        </div>
+
+        <div id="success">
+            <div class="visual-frame">
+                <div class="shimmer-heart" style="background-color: var(--accent);"></div>
+            </div>
+            <h1 style="font-size: 1.4rem;">Wonderful.</h1>
+            <span class="reserved-text">You are reserved for the 14th. ✨</span>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <script>
+        // Glitter Dust logic
+        const canvas = document.getElementById('glitter-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function init() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', init);
+        init();
+
+        class Particle {
+            constructor() {
+                this.reset();
+            }
+            reset() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 2;
+                this.speedY = Math.random() * 0.5 + 0.2;
+                this.opacity = Math.random();
+                this.color = Math.random() > 0.5 ? '#d4af37' : '#fce4ec';
+            }
+            update() {
+                this.y -= this.speedY;
+                if (this.y < 0) this.reset();
+            }
+            draw() {
+                ctx.globalAlpha = this.opacity;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        for (let i = 0; i < 100; i++) particles.push(new Particle());
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => { p.update(); p.draw(); });
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        // The Unclickable No Button
+        function move() {
+            const btn = document.getElementById('noBtn');
+            const x = Math.random() * (window.innerWidth - btn.offsetWidth - 20);
+            const y = Math.random() * (window.innerHeight - btn.offsetHeight - 20);
+            btn.style.position = 'fixed';
+            btn.style.left = x + 'px';
+            btn.style.top = y + 'px';
+        }
+
+        function celebrate() {
+            document.getElementById('ask').style.display = 'none';
+            document.getElementById('success').style.display = 'block';
+            
+            // Gold and Pink Glitter Confetti
+            confetti({
+                particleCount: 150,
+                spread: 60,
+                origin: { y: 0.7 },
+                colors: ['#d4af37', '#fce4ec', '#d81b60']
+            });
+        }
+    </script>
+</body>
+</html>
